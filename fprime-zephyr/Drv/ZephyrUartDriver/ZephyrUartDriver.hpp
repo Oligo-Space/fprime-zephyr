@@ -61,9 +61,16 @@ namespace Zephyr {
         //!
         void schedIn_handler(
             const FwIndexType portNum, /*!< The port number*/
-            U32 context /*!< 
+            U32 context /*!<
         The call order
         */
+        );
+
+        //! Handler implementation for rateIn: runtime baud change (FSW-154)
+        //!
+        void rateIn_handler(
+            const FwIndexType portNum, /*!< The port number*/
+            U32 rate /*!< New baud rate (bits/s)*/
         );
 
 

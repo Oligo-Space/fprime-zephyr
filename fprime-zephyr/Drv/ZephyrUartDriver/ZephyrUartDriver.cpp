@@ -24,7 +24,7 @@ namespace Zephyr {
     ZephyrUartDriver ::
         ZephyrUartDriver(
             const char *const compName
-        ) : ZephyrUartDriverComponentBase(compName)
+        ) : ZephyrUartDriverComponentBase(compName), m_dev(nullptr)
     {
     }
 
@@ -113,6 +113,39 @@ namespace Zephyr {
             recv_buffer.setSize(recv_size);
             recv_out(0, recv_buffer, Drv::ByteStreamStatus::OP_OK);
         }
+    }
+
+    void ZephyrUartDriver ::
+        rateIn_handler(
+            const FwIndexType portNum,
+            U32 rate
+        )
+    {
+        // No-op when configure() never bound a device (e.g. boards whose
+        // devicetree omits this driver's alias -- FSW-154 single image)
+        if ((this->m_dev == nullptr) || !device_is_ready(this->m_dev)) {
+            return;
+        }
+
+        // Let any in-flight transmission finish shifting out before touching
+        // the peripheral: uart_poll_out returns on FIFO acceptance, not line
+        // idle, and reconfiguring mid-shift truncates the sender's last bytes
+        // (e.g. the SERIALCONFIG command that precedes a GNSS baud change --
+        // found by INT-07). 50 ms covers a full command line even at 9600.
+        k_msleep(50);
+
+        struct uart_config uart_cfg = {
+            .baudrate = rate,
+            .parity = UART_CFG_PARITY_NONE,
+            .stop_bits = UART_CFG_STOP_BITS_1,
+            .data_bits = UART_CFG_DATA_BITS_8,
+            .flow_ctrl = UART_CFG_FLOW_CTRL_NONE,
+        };
+        uart_irq_rx_disable(this->m_dev);
+        (void)uart_configure(this->m_dev, &uart_cfg);
+        uart_irq_rx_enable(this->m_dev);
+        // Ring buffer contents from the old rate are stale bytes; downstream
+        // parsers must resync (the GNSS parser does).
     }
 
     Drv::ByteStreamStatus ZephyrUartDriver ::
