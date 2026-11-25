@@ -12,6 +12,11 @@
 
 namespace Zephyr {
 
+    // Longest wait for the last byte of a send to leave the pin before the
+    // RS-485 receiver is switched on again: two bytes at 9600 baud
+    static constexpr U32 TX_TAIL_WAIT_US = 2000;
+    static constexpr U32 TX_TAIL_STEP_US = 10;
+
     // ----------------------------------------------------------------------
     // Construction, initialization, and destruction
     // ----------------------------------------------------------------------
@@ -59,6 +64,11 @@ namespace Zephyr {
         if (this->isConnected_ready_OutputPort(0)) {
             this->ready_out(0);
         }
+    }
+
+    void ZephyrUartDriver::muteReceiverDuringSend(const struct gpio_dt_spec *receiverEnable) {
+        FW_ASSERT(receiverEnable != nullptr);
+        this->m_receiverEnable = receiverEnable;
     }
 
     void ZephyrUartDriver::serial_cb(const struct device *dev, void *user_data)
@@ -111,8 +121,25 @@ namespace Zephyr {
             Fw::Buffer &sendBuffer
         )
     {
+        // Half-duplex RS-485: with the receiver on, every byte sent comes back in.
+        // schedIn then has data during each send and waits for this (guarded)
+        // handler through recvReturnIn, for the whole frame. So the receiver is
+        // off (/RE high) while the frame goes out.
+        const bool mute = (this->m_receiverEnable != nullptr);
+        if (mute) {
+            (void)gpio_pin_set_raw(this->m_receiverEnable->port, this->m_receiverEnable->pin, 1);
+        }
         for (U32 i = 0; i < sendBuffer.getSize(); i++) {
             uart_poll_out(this->m_dev, sendBuffer.getData()[i]);
+        }
+        if (mute) {
+            // uart_poll_out returns with the last bytes still in the shifter: listen
+            // again only when they have left the pin, or after TX_TAIL_WAIT_US
+            for (U32 waited = 0; (uart_irq_tx_complete(this->m_dev) <= 0) && (waited < TX_TAIL_WAIT_US);
+                 waited += TX_TAIL_STEP_US) {
+                k_busy_wait(TX_TAIL_STEP_US);
+            }
+            (void)gpio_pin_set_raw(this->m_receiverEnable->port, this->m_receiverEnable->pin, 0);
         }
         return Drv::ByteStreamStatus::OP_OK;
     }
