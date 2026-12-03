@@ -103,6 +103,9 @@ namespace Zephyr {
             U32 context
         )
     {
+        if (this->m_dev == nullptr) {
+            return;  // never configured: no device, no ring buffer to drain
+        }
         Fw::Buffer recv_buffer = this->allocate_out(0, SERIAL_BUFFER_SIZE);
 
         U32 recv_size = ring_buf_get(&this->m_ring_buf, recv_buffer.getData(), recv_buffer.getSize());
@@ -121,6 +124,11 @@ namespace Zephyr {
             Fw::Buffer &sendBuffer
         )
     {
+        if (this->m_dev == nullptr) {
+            // Never configured (no devicetree alias on this board). uart_poll_out on
+            // a null device hard-faults, so refuse the send instead.
+            return Drv::ByteStreamStatus::OTHER_ERROR;
+        }
         // Half-duplex RS-485: with the receiver on, every byte sent comes back in.
         // schedIn then has data during each send and waits for this (guarded)
         // handler through recvReturnIn, for the whole frame. So the receiver is
