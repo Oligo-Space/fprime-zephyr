@@ -79,7 +79,10 @@ namespace Zephyr {
             Fw::Buffer &returnBuffer
         );
 
-        const struct device *m_dev;
+        //! UART device; nullptr until configure(). A board that does not wire this
+        //! instance (no devicetree alias) never configures it, and every handler
+        //! must then do nothing rather than touch a null device.
+        const struct device *m_dev = nullptr;
 
         //! /RE pin of the RS-485 transceiver, or nullptr (see muteReceiverDuringSend)
         const struct gpio_dt_spec *m_receiverEnable = nullptr;
