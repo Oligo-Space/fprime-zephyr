@@ -14,6 +14,8 @@ namespace Os {
 namespace Zephyr {
 namespace RawTime {
 
+ZephyrRawTime::ZephyrRawTime(RawTimeSource) {}
+
 bool isNewer(const ZephyrRawTimeHandle& a, const ZephyrRawTimeHandle& b) {
     return ((a.m_seconds > b.m_seconds) ||
            ((a.m_seconds == b.m_seconds) && (a.m_micros >= b.m_micros)));

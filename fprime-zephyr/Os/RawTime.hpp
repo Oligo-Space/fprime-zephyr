@@ -27,6 +27,11 @@ class ZephyrRawTime : public RawTimeInterface {
     //! \brief constructor
     ZephyrRawTime() = default;
 
+    //! \brief constructor selecting a time source
+    //!
+    //! This port reads kernel uptime for every source. Zephyr's kernel clock is the time base available here.
+    explicit ZephyrRawTime(RawTimeSource source);
+
     //! \brief destructor
     ~ZephyrRawTime() override = default;
 
