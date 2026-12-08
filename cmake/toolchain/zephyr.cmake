@@ -66,10 +66,19 @@ function(register_fprime_zephyr_deployment)
     # Add a custom target built by this module to do the final zephyr install. This will be named based on what
     # should have been the deployment name, will depend on the zephyr-final binary, and will perform the installation
     # of the outputs.
+    # F Prime 4.4 leaves CMAKE_INSTALL_PREFIX empty and records the artifacts directory in
+    # FPRIME_INSTALL_DEST. An empty DESTINATION makes CMake reject this install() rule.
+    if(CMAKE_INSTALL_PREFIX)
+        set(_FPRIME_ZEPHYR_INSTALL_DEST "${CMAKE_INSTALL_PREFIX}")
+    elseif(FPRIME_INSTALL_DEST)
+        set(_FPRIME_ZEPHYR_INSTALL_DEST "${FPRIME_INSTALL_DEST}")
+    else()
+        set(_FPRIME_ZEPHYR_INSTALL_DEST "${CMAKE_BINARY_DIR}")
+    endif()
     install(
         DIRECTORY ${CMAKE_BINARY_DIR}/zephyr/
         COMPONENT fprime-zephyr-binaries
-        DESTINATION ${CMAKE_INSTALL_PREFIX}
+        DESTINATION ${_FPRIME_ZEPHYR_INSTALL_DEST}
         FILES_MATCHING PATTERN "zephyr/zephyr.*"
         REGEX "zephyr/[^z]" EXCLUDE
     )
