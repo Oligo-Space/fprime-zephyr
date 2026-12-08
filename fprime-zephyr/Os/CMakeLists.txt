@@ -16,6 +16,21 @@ register_fprime_implementation(
         Os_Task
 )
 register_fprime_implementation(
+        Os_CountingSemaphore_Zephyr
+    SOURCES
+       "${CMAKE_CURRENT_LIST_DIR}/CountingSemaphore.cpp"
+       "${CMAKE_CURRENT_LIST_DIR}/DefaultCountingSemaphore.cpp"
+    HEADERS
+       "${CMAKE_CURRENT_LIST_DIR}/CountingSemaphore.hpp"
+    DEPENDS
+        Fw_Types
+        Fw_Time
+        kernel
+    IMPLEMENTS
+        Os_CountingSemaphore
+)
+
+register_fprime_implementation(
         Os_Mutex_Zephyr
     SOURCES
        "${CMAKE_CURRENT_LIST_DIR}/Mutex.cpp"

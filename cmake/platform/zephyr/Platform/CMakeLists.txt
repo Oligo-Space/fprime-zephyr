@@ -12,6 +12,7 @@ register_fprime_config(
         Os_Task_Zephyr
         Os_Generic_PriorityQueue
         Os_Mutex_Zephyr
+        Os_CountingSemaphore_Zephyr
         Os_RawTime_Zephyr
         Os_StringFormat_Zephyr_snprintk
         Fw_StringScan_sscanf
